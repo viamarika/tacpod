@@ -96,6 +96,7 @@
   let page = $state(0);
   let tester = $state() as HTMLAudioElement;
 
+  let screenArea = $state() as HTMLElement;
   let correct = $state(false);
   let isPlaying = $state(false);
   let player = $state() as HTMLAudioElement;
@@ -155,11 +156,55 @@
     else turnTo(page + 1);
   };
 
-  const toggleTest = () => {
-    if (isPlaying) tester.pause();
-    else tester.play();
-    tester.currentTime = 0;
+  const toggleAudio = (audio: HTMLAudioElement) => {
+    if (isPlaying) audio.pause();
+    else audio.play();
+    audio.currentTime = 0;
     isPlaying = !isPlaying;
+  };
+
+  const findAudio = () => {
+    if (gameState.state === "in_game") return player;
+    if (gameState.state === "instructions" && currentPage.isTest) return tester;
+    return null;
+  };
+
+  const STEPS: Record<string, number> = { ArrowUp: -1, ArrowDown: 1 };
+  const SIDES: Record<string, number> = { ArrowLeft: 0, ArrowRight: -1 };
+
+  const screenButtons = () => [...screenArea.querySelectorAll("button")];
+
+  const focusSide = (side: number) => screenButtons().at(side)?.focus();
+
+  const moveFocus = (step: number) => {
+    const buttons = screenButtons();
+    if (!buttons.length) return;
+    const focused = buttons.indexOf(document.activeElement as HTMLButtonElement);
+    const current = focused >= 0 ? focused : buttons.findIndex((button) => button.classList.contains("chosen"));
+    const next = Math.min(Math.max(current + step, 0), buttons.length - 1);
+    buttons[next].focus();
+  };
+
+  const sideMove = (key: string) => key in SIDES && (() => focusSide(SIDES[key]));
+
+  const stepMove = (key: string) => key in STEPS && (() => moveFocus(STEPS[key]));
+
+  const pressKey = (event: KeyboardEvent) => {
+    if (event.altKey || event.ctrlKey || event.metaKey) return;
+    const audio = event.key === " " && findAudio();
+    if (audio) {
+      event.preventDefault();
+      if (!event.repeat) toggleAudio(audio);
+      return;
+    }
+    const move = gameState.state === "instructions" ? sideMove(event.key) : stepMove(event.key);
+    if (!move) return;
+    event.preventDefault();
+    move();
+  };
+
+  const holdSpace = (event: KeyboardEvent) => {
+    if (event.key === " " && findAudio()) event.preventDefault();
   };
 
   const handleGuess = (id: Songs["id"]) => {
@@ -178,7 +223,10 @@
   };
 </script>
 
+<svelte:window onkeydown={pressKey} onkeyup={holdSpace} />
+
 {#snippet screen()}
+<div class="contents" bind:this={screenArea}>
   {#if gameState.state === "instructions"}
     <section class="size-full flex flex-col">
       <header class="p-1 flex justify-between text-xs">
@@ -297,6 +345,7 @@
       {/if}
     </section>
   {/if}
+</div>
 {/snippet}
 
 {#snippet playButton()}
@@ -313,12 +362,7 @@
       type="button"
       class={`size-14 ${isPlaying ? "i-mdi:pause" : "i-mdi:play"} bg-white`}
       aria-label="Play"
-      onclick={() => {
-        (!isPlaying ? player.play() : player.pause(),
-          (player.currentTime = 0));
-
-        isPlaying = !isPlaying;
-      }}
+      onclick={() => toggleAudio(player)}
     />
   {:else if gameState.state === "instructions" && currentPage.isTest}
     <audio src="/test-file.wav" bind:this={tester} onended={() => (isPlaying = false)}></audio>
@@ -328,7 +372,7 @@
       type="button"
       class={`size-14 ${isPlaying ? "i-mdi:pause" : "i-mdi:play"} bg-white`}
       aria-label={isPlaying ? "Stop test" : "Play test"}
-      onclick={toggleTest}
+      onclick={() => toggleAudio(tester)}
     />
   {/if}
 {/snippet}
