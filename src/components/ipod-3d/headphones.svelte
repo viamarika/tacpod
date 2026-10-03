@@ -9,9 +9,9 @@
     Plane,
     Quaternion,
     Raycaster,
-    Vector2,
     Vector3,
   } from "three";
+  import { aimRay } from "./aim";
   import Cord from "./cord.svelte";
   import {
     bendCord,
@@ -23,7 +23,7 @@
     restingOffsets,
     shapeCord,
   } from "./cord-path";
-  import { INTRO, intro } from "./intro.svelte";
+  import { easeOut, INTRO, intro } from "./intro.svelte";
 
   type Props = {
     nodes: Record<string, Object3D>;
@@ -124,17 +124,8 @@
     invalidate();
   };
 
-  const aimRay = (event: PointerEvent) => {
-    const bounds = canvas.getBoundingClientRect();
-    const pointer = new Vector2(
-      ((event.clientX - bounds.left) / bounds.width) * 2 - 1,
-      -((event.clientY - bounds.top) / bounds.height) * 2 + 1,
-    );
-    raycaster.setFromCamera(pointer, camera.current);
-  };
-
   const pointerOnTable = (event: PointerEvent) => {
-    aimRay(event);
+    aimRay(raycaster, event, canvas, camera.current);
     return raycaster.ray.intersectPlane(table, new Vector3());
   };
 
@@ -200,7 +191,7 @@
   const hoverAboveJack = () => placePlug(poseAboveJack(HOVER_GAP));
 
   const glide = (from: Pose, to: Pose, progress: number, hop = 0): Pose => {
-    const eased = 1 - (1 - progress) ** 3;
+    const eased = easeOut(progress);
     return {
       position: from.position.clone().lerp(to.position, eased).addScaledVector(UP, Math.sin(Math.PI * progress) * hop),
       rotation: from.rotation.clone().slerp(to.rotation, eased),

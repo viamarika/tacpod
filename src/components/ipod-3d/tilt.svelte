@@ -1,7 +1,8 @@
 <script lang="ts">
   import type { Snippet } from "svelte";
   import { T, useTask, useThrelte } from "@threlte/core";
-  import { type Box3, Euler, type Group, MathUtils, Quaternion, Vector2, Vector3 } from "three";
+  import { type Box3, Euler, type Group, MathUtils, Quaternion, Raycaster, Vector2, Vector3 } from "three";
+  import { aimRay } from "./aim";
 
   type Props = {
     body: Box3;
@@ -17,7 +18,8 @@
   const TURN_PER_PIXEL = 0.006;
   const MAX_TURN = 0.75;
 
-  const { dom, canvas } = useThrelte();
+  const { dom, canvas, camera } = useThrelte();
+  const raycaster = new Raycaster();
   const lean = new Vector2();
   const turn = new Vector2();
   const grip = new Vector2();
@@ -52,6 +54,12 @@
     { autoStart: false },
   );
 
+  const touchesIpod = (event: PointerEvent) => {
+    if (!holder || event.target !== canvas) return false;
+    aimRay(raycaster, event, canvas, camera.current);
+    return raycaster.intersectObject(holder, true).length > 0;
+  };
+
   const followPointer = (event: PointerEvent) => {
     if (event.buttons || event.pointerType !== "mouse") return;
     lean.set((event.clientX / innerWidth) * 2 - 1, -(event.clientY / innerHeight) * 2 + 1);
@@ -59,7 +67,7 @@
   };
 
   const startTurning = (event: PointerEvent) => {
-    if (event.target !== canvas) return;
+    if (!touchesIpod(event)) return;
     event.preventDefault();
     isTurning = true;
     grip.set(event.clientX, event.clientY);
@@ -68,7 +76,10 @@
   };
 
   const keepTurning = (event: PointerEvent) => {
-    if (!isTurning) return;
+    if (!isTurning) {
+      dom.style.cursor = touchesIpod(event) ? "grab" : "";
+      return;
+    }
     const clamp = (angle: number) => MathUtils.clamp(angle, -MAX_TURN, MAX_TURN);
     turn.x = clamp(turn.x + (event.clientX - grip.x) * TURN_PER_PIXEL);
     turn.y = clamp(turn.y + (event.clientY - grip.y) * TURN_PER_PIXEL);

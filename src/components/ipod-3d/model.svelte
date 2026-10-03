@@ -49,6 +49,7 @@
     scene.updateMatrixWorld(true);
     table.attach(nodes.Headphones);
     return {
+      nodes,
       scene,
       table,
       body: new Box3().setFromObject(nodes.Body),
@@ -98,12 +99,12 @@
   });
 </script>
 
-{#if $gltf && model}
+{#if model}
   <T.Group position.z={landing * DROP_HEIGHT} rotation.x={landing * DROP_TILT}>
     <Tilt body={model.body} parts={[model.body, model.plug]}>
       <T is={model.scene} />
 
-      <PinnedHtml surface={$gltf.nodes.Screen} widthPx={210}>
+      <PinnedHtml surface={model.nodes.Screen} widthPx={210}>
         <div class="lcd size-full relative overflow-hidden text-sm" style:--glow="{glow * 100}%">
           <div class="size-full" style:opacity={glow}>
             {@render screen()}
@@ -112,7 +113,7 @@
         </div>
       </PinnedHtml>
 
-      <PinnedHtml surface={$gltf.nodes.Label_PlayPause} widthPx={56} margin={0.003}>
+      <PinnedHtml surface={model.nodes.Label_PlayPause} widthPx={56} margin={0.003}>
         <div
           role="presentation"
           class="wheel-key size-full rounded-full"
@@ -129,7 +130,7 @@
   </T.Group>
 
   <T is={model.table} />
-  <Headphones nodes={$gltf.nodes} holder={model.scene} />
+  <Headphones nodes={model.nodes} holder={model.scene} />
 {/if}
 
 <style>

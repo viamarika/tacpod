@@ -41,9 +41,6 @@ const makeNoise = (columns: number, rows: number) => {
 const bulge = (along: number, sharpness: number) =>
 	Math.sin(along * Math.PI) ** sharpness;
 
-const mix = (from: number[], to: number[], amount: number) =>
-	from.map((channel, index) => MathUtils.lerp(channel, to[index], amount));
-
 const weave = () => {
 	const floatTones = Array.from({ length: COLUMNS * ROWS }, () =>
 		Math.random(),
@@ -62,29 +59,33 @@ const weave = () => {
 			const step = (((row - column) % 4) + 4) % 4;
 			const index = (y * TILE_PX + x) * 4;
 
-			let color = GROOVE;
-			let height = 0;
+			let lift = 0;
+			let fuzz = 0;
+			let threadShare = 0;
 			if (step < FLOAT_ROWS) {
 				const along = (step + (y % ROW_PX) / ROW_PX) / FLOAT_ROWS;
 				const start = (row - step + ROWS) % ROWS;
-				const lift = bulge(across, 0.6) * bulge(along, 1);
 				const twist = bulge((across * 2 + along * 3) % 1, 3);
-				const fuzz =
+				lift = bulge(across, 0.6) * bulge(along, 1);
+				fuzz = MathUtils.clamp(
 					floatTones[start * COLUMNS + column] ** 2 * 0.75 +
-					slubs(x, y) ** 3 * 0.3 +
-					(fibers(x, y) - 0.5) * 0.7 +
-					twist * 0.15 +
-					MathUtils.randFloat(-0.2, 0.2);
-				const thread = mix(INDIGO, FUZZ, MathUtils.clamp(fuzz, 0, 1));
-				color = mix(GROOVE, thread, 0.35 + 0.65 * lift);
-				height = lift;
+						slubs(x, y) ** 3 * 0.3 +
+						(fibers(x, y) - 0.5) * 0.7 +
+						twist * 0.15 +
+						MathUtils.randFloat(-0.2, 0.2),
+					0,
+					1,
+				);
+				threadShare = 0.35 + 0.65 * lift;
 			}
 
 			const shade = 0.96 + 0.12 * fade(x, y);
-			color.forEach((channel, offset) => {
-				colors.data[index + offset] = MathUtils.clamp(channel * shade, 0, 255);
-				heights.data[index + offset] = height * 255;
-			});
+			for (let channel = 0; channel < 3; channel++) {
+				const thread = MathUtils.lerp(INDIGO[channel], FUZZ[channel], fuzz);
+				colors.data[index + channel] =
+					MathUtils.lerp(GROOVE[channel], thread, threadShare) * shade;
+				heights.data[index + channel] = lift * 255;
+			}
 			colors.data[index + 3] = 255;
 			heights.data[index + 3] = 255;
 		}
