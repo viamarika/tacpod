@@ -20,6 +20,7 @@
   const HEIGHT_SHARE = 0.11;
   const MARGIN_SHARE = 0.06;
   const MIN_INK_PX = 210;
+  const MIN_CORNER_INK_PX = 476;
   const MAX_INK_PX = 410;
   const UNDER_WIDTH_SHARE = 0.56;
   const UNDER_HEIGHT_SHARE = 0.22;
@@ -37,9 +38,10 @@
 
   const smallest = $derived(MIN_INK_PX / pixels / inkWidth);
   const largest = $derived(MAX_INK_PX / pixels / inkWidth);
+  const cornerSmallest = $derived(MIN_CORNER_INK_PX / pixels / inkWidth);
   const cornerScale = $derived(
     Math.max(
-      smallest,
+      cornerSmallest,
       Math.min((view.width * WIDTH_SHARE) / wordWidth, (view.height * HEIGHT_SHARE) / PATCH_CAP),
     ),
   );
