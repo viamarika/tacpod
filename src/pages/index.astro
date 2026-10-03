@@ -1,0 +1,27 @@
+---
+import Ipod from "@components/ipod.svelte";
+
+const title = "Tactus";
+const description =
+	"Game that explores how effectively vibrotactile feedback can communicate musical information through the sense of touch.";
+---
+
+<html lang="en" class="font-mono text-brand-text">
+	<head>
+		<meta charset="utf-8">
+		<meta name="viewport" content="width=device-width">
+		<meta name="description" content={description}>
+		<link rel="icon" type="image/svg+xml" href="/tactus-icon.svg">
+		<title>{title}</title>
+	</head>
+
+	<body class="w-dvw h-dvh flex flex-col bg-black">
+		<header class="relative z-1 text-center p-xl text-neutral-300 pointer-events-none">
+			<h1 class="text-lg uppercase tracking-widest">{title}</h1>
+		</header>
+
+		<main class="size-full grid place-content-center">
+			<Ipod client:only="svelte" />
+		</main>
+	</body>
+</html>
