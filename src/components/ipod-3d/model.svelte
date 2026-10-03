@@ -91,6 +91,7 @@
 
     <PinnedHtml surface={$gltf.nodes.Label_PlayPause} widthPx={56} margin={0.003}>
       <div
+        role="presentation"
         class="wheel-key size-full rounded-full"
         onpointerenter={hoverPlayPause}
         onpointermove={hoverPlayPause}

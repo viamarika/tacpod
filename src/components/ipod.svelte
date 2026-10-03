@@ -253,9 +253,6 @@
           You got {gameState.score}
           {gameState.score > 1 ? "points" : "point"}
         </li>
-      {:else if gameState.state === "thank_you"}
-        <li class="mb-2">Thank you for participating!</li>
-        <li>You may now close this window.</li>
       {:else if gameState.state === "in_game"}
         {#each selectedSongs as song}
           <li>

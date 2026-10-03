@@ -57,13 +57,20 @@
     };
   };
 
-  const plug = nodes.Plug;
-  const anchor = nodes.Plug_CableAnchor;
-  const resting = nodes.Headphones;
-  holder.attach(plug);
-  const seat = { position: plug.position.clone(), rotation: plug.quaternion.clone() };
-  const rest = poseOf(nodes.PlugRest);
-  const body = new Box3().setFromObject(nodes.Body);
+  const rigPlug = () => {
+    const plug = nodes.Plug;
+    holder.attach(plug);
+    return {
+      plug,
+      anchor: nodes.Plug_CableAnchor,
+      resting: nodes.Headphones,
+      seat: { position: plug.position.clone(), rotation: plug.quaternion.clone() },
+      rest: poseOf(nodes.PlugRest),
+      body: new Box3().setFromObject(nodes.Body),
+    };
+  };
+
+  const { plug, anchor, resting, seat, rest, body } = rigPlug();
   const tail = anchor.position.clone().normalize();
   const table = new Plane(UP, -rest.position.z);
 
@@ -73,8 +80,9 @@
     return { start, heading };
   };
 
-  let cordStart = $state.raw(readCord());
-  const base = layCord(landingOf(cordStart.start, cordStart.heading), { heading: cordStart.heading, body });
+  const firstCord = readCord();
+  let cordStart = $state.raw(firstCord);
+  const base = layCord(landingOf(firstCord.start, firstCord.heading), { heading: firstCord.heading, body });
   let offsets = $state.raw(restingOffsets());
   const links = $derived(
     shapeCord(base, offsets, landingOf(cordStart.start, cordStart.heading), cordStart.heading),
@@ -83,7 +91,7 @@
   let holding: "nothing" | "plug" | "cord" = "nothing";
   let grabbedLink = 0;
   let grabbedSpot = new Vector3();
-  let offsetsBefore = offsets;
+  let offsetsBefore = restingOffsets();
   let wantedPull = new Vector3();
   let shownPull = new Vector3();
   let isSeated = true;

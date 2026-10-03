@@ -22,11 +22,11 @@
   const turn = new Vector2();
   const grip = new Vector2();
   const prefersStill = matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const pivot = body.getCenter(new Vector3());
   const cornersOf = ({ min, max }: Box3) =>
     [min, max].flatMap((a) => [min, max].flatMap((b) => [min, max].map((c) => new Vector3(a.x, b.y, c.z))));
-  const corners = parts.flatMap(cornersOf).map((corner) => corner.sub(pivot));
-  const lowest = Math.min(...corners.map((corner) => corner.z));
+  const pivot = $derived(body.getCenter(new Vector3()));
+  const corners = $derived(parts.flatMap(cornersOf).map((corner) => corner.sub(pivot)));
+  const lowest = $derived(Math.min(...corners.map((corner) => corner.z)));
 
   let holder = $state<Group>();
   let isTurning = false;

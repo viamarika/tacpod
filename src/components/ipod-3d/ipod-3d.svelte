@@ -12,7 +12,7 @@
   let { screen, playButton }: Props = $props();
 </script>
 
-<div class="fixed inset-0 touch-none select-none cursor-grab" ondragstart={(event) => event.preventDefault()}>
+<div role="presentation" class="fixed inset-0 touch-none select-none cursor-grab" ondragstart={(event) => event.preventDefault()}>
   <Canvas shadows={PCFShadowMap} toneMapping={NeutralToneMapping}>
     <Stage {screen} {playButton} />
   </Canvas>
