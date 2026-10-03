@@ -1,7 +1,7 @@
 ---
 import Ipod from "@components/ipod.svelte";
 
-const title = "Tactus";
+const title = "tacpod";
 const description =
 	"Game that explores how effectively vibrotactile feedback can communicate musical information through the sense of touch.";
 ---
@@ -16,10 +16,6 @@ const description =
 	</head>
 
 	<body class="w-dvw h-dvh flex flex-col bg-black">
-		<header class="relative z-1 text-center p-xl text-neutral-300 pointer-events-none">
-			<h1 class="text-lg uppercase tracking-widest">{title}</h1>
-		</header>
-
 		<main class="size-full grid place-content-center">
 			<Ipod client:only="svelte" />
 		</main>

@@ -29,8 +29,10 @@ export type Surroundings = {
 
 const layOnTable = (point: Vector3) => point.setZ(TABLE_Z + THICKNESS);
 
-export const liftOf = (start: Vector3, heading: Vector3) =>
-	start.clone().addScaledVector(heading, 0.006);
+export const liftOf = (start: Vector3, heading: Vector3) => {
+	const lift = start.clone().addScaledVector(heading, 0.006);
+	return lift.setZ(Math.max(lift.z, TABLE_Z + THICKNESS));
+};
 
 export const landingOf = (start: Vector3, heading: Vector3) =>
 	layOnTable(start.clone().addScaledVector(heading, 0.016));

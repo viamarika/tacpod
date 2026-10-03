@@ -2,9 +2,10 @@
   import type { Snippet } from "svelte";
   import { T, useThrelte } from "@threlte/core";
   import { useGltf } from "@threlte/extras";
-  import { Color, type Mesh, type MeshStandardMaterial, type Object3D } from "three";
+  import { Box3, Color, Group, type Mesh, type MeshStandardMaterial, type Object3D } from "three";
   import Headphones from "./headphones.svelte";
   import PinnedHtml from "./pinned-html.svelte";
+  import Tilt from "./tilt.svelte";
   import { refineFinishes } from "./finish";
 
   type Props = {
@@ -40,7 +41,18 @@
     refineFinishes(scene);
     const ink = ownMaterial(nodes.Label_PlayPause as Mesh);
     const inkColor = ink.color.clone();
-    return { scene, ink, inkColor, hoverColor: inkColor.clone().lerp(PRESSED_INK, HOVER_SHADE) };
+    const table = new Group();
+    scene.updateMatrixWorld(true);
+    table.attach(nodes.Headphones);
+    return {
+      scene,
+      table,
+      body: new Box3().setFromObject(nodes.Body),
+      plug: new Box3().setFromObject(nodes.Plug),
+      ink,
+      inkColor,
+      hoverColor: inkColor.clone().lerp(PRESSED_INK, HOVER_SHADE),
+    };
   };
 
   const model = $derived($gltf && prepare($gltf.nodes, $gltf.scene));
@@ -66,29 +78,33 @@
 </script>
 
 {#if $gltf && model}
-  <T is={model.scene} />
+  <Tilt body={model.body} parts={[model.body, model.plug]}>
+    <T is={model.scene} />
 
-  <PinnedHtml surface={$gltf.nodes.Screen} widthPx={210}>
-    <div class="lcd size-full relative overflow-hidden text-sm">
-      {@render screen()}
-      <div class="glass" aria-hidden="true"></div>
-    </div>
-  </PinnedHtml>
 
-  <PinnedHtml surface={$gltf.nodes.Label_PlayPause} widthPx={56} margin={0.003}>
-    <div
-      class="wheel-key size-full rounded-full"
-      onpointerenter={hoverPlayPause}
-      onpointermove={hoverPlayPause}
-      onpointerdown={() => (isPressed = true)}
-      onpointerup={() => (isPressed = false)}
-      onpointerleave={leavePlayPause}
-    >
-      {@render playButton()}
-    </div>
-  </PinnedHtml>
+    <PinnedHtml surface={$gltf.nodes.Screen} widthPx={210}>
+      <div class="lcd size-full relative overflow-hidden text-sm">
+        {@render screen()}
+        <div class="glass" aria-hidden="true"></div>
+      </div>
+    </PinnedHtml>
 
-  <Headphones nodes={$gltf.nodes} />
+    <PinnedHtml surface={$gltf.nodes.Label_PlayPause} widthPx={56} margin={0.003}>
+      <div
+        class="wheel-key size-full rounded-full"
+        onpointerenter={hoverPlayPause}
+        onpointermove={hoverPlayPause}
+        onpointerdown={() => (isPressed = true)}
+        onpointerup={() => (isPressed = false)}
+        onpointerleave={leavePlayPause}
+      >
+        {@render playButton()}
+      </div>
+    </PinnedHtml>
+  </Tilt>
+
+  <T is={model.table} />
+  <Headphones nodes={$gltf.nodes} holder={model.scene} />
 {/if}
 
 <style>

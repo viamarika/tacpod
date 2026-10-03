@@ -26,6 +26,7 @@
 
   type Props = {
     nodes: Record<string, Object3D>;
+    holder: Object3D;
   };
 
   type Pose = {
@@ -33,7 +34,7 @@
     rotation: Quaternion;
   };
 
-  let { nodes }: Props = $props();
+  let { nodes, holder }: Props = $props();
 
   const GRAB_RADIUS = 0.012;
   const CORD_REACH = 0.008;
@@ -58,7 +59,9 @@
 
   const plug = nodes.Plug;
   const anchor = nodes.Plug_CableAnchor;
-  const plugged = poseOf(plug);
+  const resting = nodes.Headphones;
+  holder.attach(plug);
+  const seat = { position: plug.position.clone(), rotation: plug.quaternion.clone() };
   const rest = poseOf(nodes.PlugRest);
   const body = new Box3().setFromObject(nodes.Body);
   const tail = anchor.position.clone().normalize();
@@ -83,9 +86,18 @@
   let offsetsBefore = offsets;
   let wantedPull = new Vector3();
   let shownPull = new Vector3();
-  let lastPoint = plugged.position.clone();
-  let snapFrom = plugged;
+  let isSeated = true;
+  let lastPoint = new Vector3();
+  let snapFrom: Pose;
   let snapProgress = 0;
+
+  const seatPose = (): Pose => {
+    holder.updateWorldMatrix(true, false);
+    return {
+      position: seat.position.clone().applyMatrix4(holder.matrixWorld),
+      rotation: holder.getWorldQuaternion(new Quaternion()).multiply(seat.rotation),
+    };
+  };
 
   const placePlug = ({ position, rotation }: Pose) => {
     const parent = plug.parent!;
@@ -162,28 +174,47 @@
   };
 
   const isNearJack = (point: Vector3) =>
-    point.clone().setZ(0).distanceTo(plugged.position.clone().setZ(0)) < SNAP_DISTANCE;
+    point.clone().setZ(0).distanceTo(seatPose().position.setZ(0)) < SNAP_DISTANCE;
 
   const hoverAboveJack = () => {
-    const outward = tail.clone().applyQuaternion(plugged.rotation);
-    placePlug({
-      position: plugged.position.clone().addScaledVector(outward, HOVER_GAP),
-      rotation: plugged.rotation,
-    });
+    const { position, rotation } = seatPose();
+    const outward = tail.clone().applyQuaternion(rotation);
+    placePlug({ position: position.addScaledVector(outward, HOVER_GAP), rotation });
   };
 
   const snapping = useTask(
     (delta) => {
       snapProgress = Math.min(1, snapProgress + delta / SNAP_SECONDS);
       const eased = 1 - (1 - snapProgress) ** 3;
+      const goal = seatPose();
       placePlug({
-        position: snapFrom.position.clone().lerp(plugged.position, eased),
-        rotation: snapFrom.rotation.clone().slerp(plugged.rotation, eased),
+        position: snapFrom.position.clone().lerp(goal.position, eased),
+        rotation: snapFrom.rotation.clone().slerp(goal.rotation, eased),
       });
-      if (snapProgress === 1) snapping.stop();
+      if (snapProgress === 1) seatPlug();
     },
     { autoStart: false },
   );
+
+  const seatPlug = () => {
+    snapping.stop();
+    holder.attach(plug);
+    isSeated = true;
+  };
+
+  const unseatPlug = () => {
+    snapping.stop();
+    resting.attach(plug);
+    isSeated = false;
+  };
+
+  const followSeat = () => {
+    if (!isSeated) return;
+    const moved = poseOf(anchor).position.distanceTo(cordStart.start) > 0.000001;
+    if (moved) cordStart = readCord();
+  };
+
+  useTask(followSeat);
 
   const snapIn = () => {
     snapFrom = poseOf(plug);
@@ -230,7 +261,7 @@
 
   const pickUp = (event: PointerEvent) => {
     if (touchesPlug(event)) {
-      snapping.stop();
+      unseatPlug();
       holding = "plug";
     } else {
       const link = findLink(event);
