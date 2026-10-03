@@ -23,6 +23,7 @@
     restingOffsets,
     shapeCord,
   } from "./cord-path";
+  import { INTRO, intro } from "./intro.svelte";
 
   type Props = {
     nodes: Record<string, Object3D>;
@@ -44,6 +45,9 @@
   const TRAIL_LINK = 14;
   const EDGE_MARGIN = 0.015;
   const HOVER_GAP = 0.005;
+  const INTRO_HOP = 0.012;
+  const ENTRY_GAP = 0.016;
+  const HOP_SHARE = 0.7;
   const UP = new Vector3(0, 0, 1);
 
   const { camera, canvas, invalidate } = useThrelte();
@@ -98,6 +102,9 @@
   let lastPoint = new Vector3();
   let snapFrom: Pose;
   let snapProgress = 0;
+  let snapSeconds = SNAP_SECONDS;
+  let snapHop = 0;
+  const isPlugTime = $derived(intro.elapsed >= INTRO.plug.start);
 
   const seatPose = (): Pose => {
     holder.updateWorldMatrix(true, false);
@@ -184,21 +191,32 @@
   const isNearJack = (point: Vector3) =>
     point.clone().setZ(0).distanceTo(seatPose().position.setZ(0)) < SNAP_DISTANCE;
 
-  const hoverAboveJack = () => {
+  const poseAboveJack = (gap: number): Pose => {
     const { position, rotation } = seatPose();
     const outward = tail.clone().applyQuaternion(rotation);
-    placePlug({ position: position.addScaledVector(outward, HOVER_GAP), rotation });
+    return { position: position.addScaledVector(outward, gap), rotation };
+  };
+
+  const hoverAboveJack = () => placePlug(poseAboveJack(HOVER_GAP));
+
+  const glide = (from: Pose, to: Pose, progress: number, hop = 0): Pose => {
+    const eased = 1 - (1 - progress) ** 3;
+    return {
+      position: from.position.clone().lerp(to.position, eased).addScaledVector(UP, Math.sin(Math.PI * progress) * hop),
+      rotation: from.rotation.clone().slerp(to.rotation, eased),
+    };
+  };
+
+  const hopIn = (progress: number) => {
+    const entry = poseAboveJack(ENTRY_GAP);
+    if (progress < HOP_SHARE) return glide(snapFrom, entry, progress / HOP_SHARE, snapHop);
+    return glide(entry, seatPose(), (progress - HOP_SHARE) / (1 - HOP_SHARE));
   };
 
   const snapping = useTask(
     (delta) => {
-      snapProgress = Math.min(1, snapProgress + delta / SNAP_SECONDS);
-      const eased = 1 - (1 - snapProgress) ** 3;
-      const goal = seatPose();
-      placePlug({
-        position: snapFrom.position.clone().lerp(goal.position, eased),
-        rotation: snapFrom.rotation.clone().slerp(goal.rotation, eased),
-      });
+      snapProgress = Math.min(1, snapProgress + delta / snapSeconds);
+      placePlug(snapHop ? hopIn(snapProgress) : glide(snapFrom, seatPose(), snapProgress));
       if (snapProgress === 1) seatPlug();
     },
     { autoStart: false },
@@ -224,11 +242,24 @@
 
   useTask(followSeat);
 
-  const snapIn = () => {
+  const snapIn = (seconds = SNAP_SECONDS, hop = 0) => {
     snapFrom = poseOf(plug);
     snapProgress = 0;
+    snapSeconds = seconds;
+    snapHop = hop;
     snapping.start();
   };
+
+  const layPlugDown = () => {
+    unseatPlug();
+    placePlug(rest);
+  };
+
+  if (intro.elapsed < INTRO.plug.start) layPlugDown();
+
+  $effect(() => {
+    if (isPlugTime && !isSeated && holding === "nothing") snapIn(INTRO.plug.seconds, INTRO_HOP);
+  });
 
   const movePlugTo = (point: Vector3) => {
     const rotation = lyingToward(links[TRAIL_LINK], point);

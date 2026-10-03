@@ -1,5 +1,6 @@
 <script lang="ts">
   import { T } from "@threlte/core";
+  import { easeOut, easeOutBack, INTRO, LETTER_STAGGER, progressOf } from "./intro.svelte";
   import { makePatch, PATCH_CAP, PATCH_PAD } from "./patch";
 
   type Size = { width: number; height: number };
@@ -28,6 +29,10 @@
   const BRIGHTNESS = 1.7;
   const TURNS = [0.05, -0.04, 0.03, -0.06, 0.04, -0.03];
   const NUDGES = [0, 3, -2, 2, -3, 1];
+  const PRESS_HEIGHT = 0.03;
+  const PRESS_GROWTH = 0.35;
+  const PRESS_TWIST = 0.4;
+  const FADE_SHARE = 0.3;
 
   const patches = [...WORD].map(makePatch);
   const starts = patches.map((_, index) =>
@@ -74,17 +79,33 @@
   });
   const fitsCorner = $derived(inCorner.x + span.x < -ipod.width / 2 - margin);
   const spot = $derived(fitsCorner ? inCorner : underIpod);
+
+  const pressOf = (index: number) => {
+    const progress = progressOf(INTRO.letters, index * LETTER_STAGGER);
+    const lift = 1 - easeOut(progress);
+    return {
+      height: lift * PRESS_HEIGHT,
+      size: 1 + (1 - easeOutBack(progress)) * PRESS_GROWTH,
+      twist: lift * PRESS_TWIST * Math.sign(TURNS[index]),
+      opacity: Math.min(1, progress / FADE_SHARE),
+    };
+  };
+
+  const presses = $derived(patches.map((_, index) => pressOf(index)));
 </script>
 
 <T.Group position={[spot.x, spot.y, tableZ + THICKNESS]} rotation.z={spot.slant} scale={[spot.scale, spot.scale, 1]}>
   {#each patches as { width, map, bumpMap }, index}
+    {@const { height, size, twist, opacity } = presses[index]}
     <T.Mesh
-      position={[starts[index] + (width - wordWidth) / 2, NUDGES[index], 0]}
-      rotation.z={TURNS[index]}
+      position={[starts[index] + (width - wordWidth) / 2, NUDGES[index], height]}
+      rotation.z={TURNS[index] + twist}
+      scale={[size, size, 1]}
+      visible={opacity > 0}
       receiveShadow
     >
       <T.PlaneGeometry args={[width, PATCH_CAP]} />
-      <T.MeshStandardMaterial {map} {bumpMap} bumpScale={3} transparent color={[BRIGHTNESS, BRIGHTNESS, BRIGHTNESS]} roughness={0.85} />
+      <T.MeshStandardMaterial {map} {bumpMap} {opacity} bumpScale={3} transparent color={[BRIGHTNESS, BRIGHTNESS, BRIGHTNESS]} roughness={0.85} />
     </T.Mesh>
   {/each}
 </T.Group>

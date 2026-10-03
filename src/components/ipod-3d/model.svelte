@@ -1,12 +1,13 @@
 <script lang="ts">
   import type { Snippet } from "svelte";
-  import { T, useThrelte } from "@threlte/core";
+  import { T, useTask, useThrelte } from "@threlte/core";
   import { useGltf } from "@threlte/extras";
   import { Box3, Color, Group, type Mesh, type MeshStandardMaterial, type Object3D } from "three";
   import Headphones from "./headphones.svelte";
   import PinnedHtml from "./pinned-html.svelte";
   import Tilt from "./tilt.svelte";
   import { refineFinishes } from "./finish";
+  import { advanceIntro, easeOut, INTRO, isIntroOver, progressOf } from "./intro.svelte";
 
   type Props = {
     screen: Snippet;
@@ -17,12 +18,15 @@
 
   const PRESSED_INK = new Color(0.19, 0.19, 0.2);
   const HOVER_SHADE = 0.4;
+  const DROP_HEIGHT = 0.08;
+  const DROP_TILT = 0.3;
 
   const { invalidate } = useThrelte();
   const gltf = useGltf("/models/ipod.glb");
 
   let isPressed = $state(false);
   let isHovered = $state(false);
+  let isMeasured = $state(false);
 
   const castShadows = (scene: Object3D) => {
     scene.traverse((part) => {
@@ -74,35 +78,55 @@
     isPressed = false;
   };
 
+  const landing = $derived(isMeasured ? 1 - easeOut(progressOf(INTRO.ipod)) : 0);
+  const glow = $derived(progressOf(INTRO.screen));
+
+  const playing = useTask(
+    (delta) => {
+      advanceIntro(delta);
+      if (isIntroOver()) playing.stop();
+    },
+    { autoStart: false },
+  );
+
   $effect(() => shadePlayPause(isPressed, isHovered));
+
+  $effect(() => {
+    if (!model) return;
+    isMeasured = true;
+    if (!isIntroOver()) playing.start();
+  });
 </script>
 
 {#if $gltf && model}
-  <Tilt body={model.body} parts={[model.body, model.plug]}>
-    <T is={model.scene} />
+  <T.Group position.z={landing * DROP_HEIGHT} rotation.x={landing * DROP_TILT}>
+    <Tilt body={model.body} parts={[model.body, model.plug]}>
+      <T is={model.scene} />
 
+      <PinnedHtml surface={$gltf.nodes.Screen} widthPx={210}>
+        <div class="lcd size-full relative overflow-hidden text-sm" style:--glow="{glow * 100}%">
+          <div class="size-full" style:opacity={glow}>
+            {@render screen()}
+          </div>
+          <div class="glass" aria-hidden="true"></div>
+        </div>
+      </PinnedHtml>
 
-    <PinnedHtml surface={$gltf.nodes.Screen} widthPx={210}>
-      <div class="lcd size-full relative overflow-hidden text-sm">
-        {@render screen()}
-        <div class="glass" aria-hidden="true"></div>
-      </div>
-    </PinnedHtml>
-
-    <PinnedHtml surface={$gltf.nodes.Label_PlayPause} widthPx={56} margin={0.003}>
-      <div
-        role="presentation"
-        class="wheel-key size-full rounded-full"
-        onpointerenter={hoverPlayPause}
-        onpointermove={hoverPlayPause}
-        onpointerdown={() => (isPressed = true)}
-        onpointerup={() => (isPressed = false)}
-        onpointerleave={leavePlayPause}
-      >
-        {@render playButton()}
-      </div>
-    </PinnedHtml>
-  </Tilt>
+      <PinnedHtml surface={$gltf.nodes.Label_PlayPause} widthPx={56} margin={0.003}>
+        <div
+          role="presentation"
+          class="wheel-key size-full rounded-full"
+          onpointerenter={hoverPlayPause}
+          onpointermove={hoverPlayPause}
+          onpointerdown={() => (isPressed = true)}
+          onpointerup={() => (isPressed = false)}
+          onpointerleave={leavePlayPause}
+        >
+          {@render playButton()}
+        </div>
+      </PinnedHtml>
+    </Tilt>
+  </T.Group>
 
   <T is={model.table} />
   <Headphones nodes={$gltf.nodes} holder={model.scene} />
@@ -110,7 +134,7 @@
 
 <style>
   .lcd {
-    background: #eef2f5;
+    background: color-mix(in srgb, #eef2f5 var(--glow), #2a2d30);
     box-shadow:
       inset 0 3px 6px rgba(0, 0, 0, 0.35),
       inset 0 0 1px rgba(0, 0, 0, 0.5);
