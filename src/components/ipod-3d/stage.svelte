@@ -5,6 +5,7 @@
   import { EXRLoader } from "three/examples/jsm/loaders/EXRLoader.js";
   import { makeDenim } from "./denim";
   import Model from "./model.svelte";
+  import Title from "./title.svelte";
 
   type Props = {
     screen: Snippet;
@@ -16,16 +17,19 @@
   const FOV = 30;
   const DESK_DISTANCE = 0.58;
   const IPOD_WIDTH = 0.062;
+  const IPOD_HEIGHT = 0.104;
   const MIN_IPOD_PX = 250;
   const MAX_WIDTH_SHARE = 0.8;
   const TABLE_SIZE = 4;
   const DENIM_TILE = 0.062;
   const DENIM_GAIN = 2;
+  const TABLE_Z = -0.0106;
 
   const { scene, size, invalidate } = useThrelte();
   const denim = makeDenim(TABLE_SIZE / DENIM_TILE);
 
   let camera = $state<PerspectiveCamera>();
+  let view = $state({ width: 1, height: 1 });
 
   const reflectStudio = async () => {
     const studio = await new EXRLoader().loadAsync("/models/studio.exr");
@@ -44,6 +48,8 @@
 
   const placeCamera = (distance: number) => {
     camera?.position.set(0, 0, distance);
+    const height = 2 * (distance - TABLE_Z) * Math.tan(MathUtils.degToRad(FOV / 2));
+    view = { width: (height * $size.width) / $size.height, height };
     invalidate();
   };
 
@@ -77,9 +83,16 @@
 
 <T.DirectionalLight position={[0.3, 1, 0.15]} intensity={0.25} />
 
-<T.Mesh position.z={-0.0106} receiveShadow>
+<T.Mesh position.z={TABLE_Z} receiveShadow>
   <T.PlaneGeometry args={[TABLE_SIZE, TABLE_SIZE]} />
   <T.MeshStandardMaterial {...denim} color={[DENIM_GAIN, DENIM_GAIN, DENIM_GAIN]} bumpScale={1} roughness={1} envMapIntensity={0} />
 </T.Mesh>
+
+<Title
+  {view}
+  ipod={{ width: IPOD_WIDTH, height: IPOD_HEIGHT }}
+  pixels={$size.height / view.height}
+  tableZ={TABLE_Z}
+/>
 
 <Model {screen} {playButton} />
