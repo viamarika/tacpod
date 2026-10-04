@@ -11,7 +11,7 @@ Web-based music recognition game where users identify songs through vibrotactile
 
 ![Unocss](https://img.shields.io/badge/UnoCSS-black?logo=unocss)
 
-![Tacpod gameplay](./images/in-game.png)
+![Tacpod gameplay](./images/in-game.jpeg)
 
 ## The Concept
 Popular songs are recognizable by their memorable motifs — short, distinctive patterns like the stomp-stomp-clap of "We Will Rock You" or the bass line from "Seven Nation Army".  For this project, I sourced audio versions containing only these key motifs and processed them in Audacity to optimize the vibration patterns for haptic feedback. Users feel these patterns through a Basslet actuator pressed against their fingertip, one of the body's most sensitive areas for vibrotactile detection.
