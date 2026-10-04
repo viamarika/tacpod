@@ -6,9 +6,10 @@ Web-based music recognition game where users identify songs through vibrotactile
 ![Astro](https://img.shields.io/badge/Astro-black?logo=astro)
 ![Svelte](https://img.shields.io/badge/Svelte-black?logo=svelte)
 ![Typescript](https://img.shields.io/badge/Typescript-black?logo=typescript)
-![Unocss](https://img.shields.io/badge/UnoCSS-black?logo=unocss)
 ![Three.js](https://img.shields.io/badge/Three.js-black?logo=threedotjs)
 ![Threlte](https://img.shields.io/badge/Threlte-black?logo=svelte)
+
+![Unocss](https://img.shields.io/badge/UnoCSS-black?logo=unocss)
 
 ![Tacpod gameplay](./images/in-game.png)
 
