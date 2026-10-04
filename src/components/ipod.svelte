@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { instructions } from "./instructions";
+  import { basslet, instructions } from "./instructions";
   import Ipod3d from "./ipod-3d/ipod-3d.svelte";
 
   type GameState = {
@@ -7,6 +7,7 @@
       | "instructions"
       | "main_menu"
       | "setup_check"
+      | "basslet"
       | "in_game"
       | "guess_result"
       | "post_game_menu";
@@ -179,15 +180,22 @@
   const moveFocus = (step: number) => {
     const buttons = screenButtons();
     if (!buttons.length) return;
-    const focused = buttons.indexOf(document.activeElement as HTMLButtonElement);
-    const current = focused >= 0 ? focused : buttons.findIndex((button) => button.classList.contains("chosen"));
+    const focused = buttons.indexOf(
+      document.activeElement as HTMLButtonElement,
+    );
+    const current =
+      focused >= 0
+        ? focused
+        : buttons.findIndex((button) => button.classList.contains("chosen"));
     const next = Math.min(Math.max(current + step, 0), buttons.length - 1);
     buttons[next].focus();
   };
 
-  const sideMove = (key: string) => key in SIDES && (() => focusSide(SIDES[key]));
+  const sideMove = (key: string) =>
+    key in SIDES && (() => focusSide(SIDES[key]));
 
-  const stepMove = (key: string) => key in STEPS && (() => moveFocus(STEPS[key]));
+  const stepMove = (key: string) =>
+    key in STEPS && (() => moveFocus(STEPS[key]));
 
   const pressKey = (event: KeyboardEvent) => {
     if (event.altKey || event.ctrlKey || event.metaKey) return;
@@ -197,7 +205,10 @@
       if (!event.repeat) toggleAudio(audio);
       return;
     }
-    const move = gameState.state === "instructions" ? sideMove(event.key) : stepMove(event.key);
+    const move =
+      gameState.state === "instructions"
+        ? sideMove(event.key)
+        : stepMove(event.key);
     if (!move) return;
     event.preventDefault();
     move();
@@ -226,141 +237,174 @@
 <svelte:window onkeydown={pressKey} onkeyup={holdSpace} />
 
 {#snippet screen()}
-<div class="contents" bind:this={screenArea}>
-  {#if gameState.state === "instructions"}
-    <section class="size-full flex flex-col">
-      <header class="p-1 flex justify-between text-xs">
-        <h2>{currentPage.title}</h2>
-        {#if currentPage.isTest}
-          <p
-            class={`size-3 self-center ${isPlaying ? "i-mdi:play" : "i-mdi:pause"}`}
-            aria-label={isPlaying ? "Playing" : "Paused"}
-          ></p>
-        {/if}
-        <p>{page + 1}/{instructions.length}</p>
-      </header>
-      <ul class="grow flex flex-col justify-center gap-1">
-        {#each currentPage.lines as line}
-          <li>{line}</li>
-        {/each}
-      </ul>
-      <nav class="flex">
-        <button type="button" onclick={turnBack} class="button-style rounded-bl-md">‹ Back</button>
-        <button type="button" onclick={turnForward} class="button-style rounded-br-md to-right">
-          {isLastPage ? "Start Game" : "Next ›"}
-        </button>
-      </nav>
-    </section>
-  {:else}
-    {#if gameState.state === "in_game" || gameState.state === "guess_result"}
-      <section class="p-1 absolute w-full flex justify-between text-xs">
-        <p>round {gameState.round + 1}</p>
-        {#if gameState.state === "in_game"}
-          <p
-            class={`size-3 self-center ${isPlaying ? "i-mdi:play" : "i-mdi:pause"}`}
-            aria-label={isPlaying ? "Playing" : "Paused"}
-          ></p>
-        {/if}
-        <p>{gameState.score} points</p>
+  <div class="screen contents" bind:this={screenArea}>
+    {#if gameState.state === "instructions"}
+      <section class="size-full flex flex-col">
+        <header class="p-1 flex justify-between text-xs">
+          <h2>{currentPage.title}</h2>
+          {#if currentPage.isTest}
+            <p
+              class={`size-3 self-center ${isPlaying ? "i-mdi:play" : "i-mdi:pause"}`}
+              aria-label={isPlaying ? "Playing" : "Paused"}
+            ></p>
+          {/if}
+          <p>{page + 1}/{instructions.length}</p>
+        </header>
+        <ul class="grow flex flex-col justify-center gap-1">
+          {#each currentPage.lines as line}
+            <li>{line}</li>
+          {/each}
+        </ul>
+        <nav class="flex">
+          <button
+            type="button"
+            onclick={turnBack}
+            class="button-style rounded-bl-md">‹ Back</button
+          >
+          <button
+            type="button"
+            onclick={turnForward}
+            class="button-style rounded-br-md to-right"
+          >
+            {isLastPage ? "Start Game" : "Next ›"}
+          </button>
+        </nav>
       </section>
-    {/if}
-
-    <section class="absolute w-full">
-      {#if gameState.state === "setup_check"}
-        <button
-          type="button"
-          onclick={() => (gameState.state = "main_menu")}
-          class="button-style rounded-t-md">Back</button
-        >
+    {:else}
+      {#if gameState.state === "in_game" || gameState.state === "guess_result"}
+        <section class="p-1 absolute w-full flex justify-between text-xs">
+          <p>round {gameState.round + 1}</p>
+          {#if gameState.state === "in_game"}
+            <p
+              class={`size-3 self-center ${isPlaying ? "i-mdi:play" : "i-mdi:pause"}`}
+              aria-label={isPlaying ? "Playing" : "Paused"}
+            ></p>
+          {/if}
+          <p>{gameState.score} points</p>
+        </section>
       {/if}
-    </section>
 
-    <ul class="size-full flex flex-col justify-center">
-      {#if gameState.state === "main_menu"}
-        <li>
-          <button type="button" class="button-style" class:chosen={hasPlayed} onclick={startNewGame}
-            >New Game</button
+      <section class="absolute w-full">
+        {#if gameState.state === "setup_check" || gameState.state === "basslet"}
+          <button
+            type="button"
+            onclick={() => (gameState.state = "main_menu")}
+            class="button-style rounded-t-md">Back</button
           >
-        </li>
-        <li>
-          <button type="button" class="button-style" class:chosen={!hasPlayed} onclick={openInstructions}
-            >How To</button
-          >
-        </li>
-      {:else if gameState.state === "setup_check"}
-        <li>Basslet connected?</li>
-        <li>Volume at max?</li>
-        <li>
-          <button type="button" class="button-style chosen" onclick={startGame}>Start</button>
-        </li>
-      {:else if gameState.state === "post_game_menu"}
-        <li>Game Over</li>
+        {/if}
+      </section>
 
-        {#if gameState.score === songs.length}
-          <li>Congrats!</li>
-        {/if}
-        {#if gameState.score === 0}
-          <li>You got nothing.</li>
-        {:else}
-          <li>
-            You got {gameState.score}
-            {gameState.score > 1 ? "points" : "point"}
-          </li>
-        {/if}
-      {:else if gameState.state === "in_game"}
-        {#each selectedSongs as song}
+      <ul
+        class={[
+          "size-full flex flex-col justify-center",
+          gameState.state === "basslet" && "pt-5",
+        ]}
+      >
+        {#if gameState.state === "main_menu"}
           <li>
             <button
               type="button"
-              onclick={() => handleGuess(song.id)}
-              class="button-style">{song.title}</button
+              class="button-style"
+              class:chosen={hasPlayed}
+              onclick={startNewGame}>New Game</button
             >
           </li>
-        {/each}
-      {:else if correct}
-        <li><b>Correct.</b></li>
+          <li>
+            <button
+              type="button"
+              class="button-style"
+              class:chosen={!hasPlayed}
+              onclick={openInstructions}>How To</button
+            >
+          </li>
+        {:else if gameState.state === "setup_check"}
+          <li>Basslet connected?</li>
+          <li>Volume at max?</li>
+          <li>
+            <button
+              type="button"
+              class="button-style chosen"
+              onclick={startGame}>Start</button
+            >
+          </li>
+        {:else if gameState.state === "basslet"}
+          {#each basslet as line}
+            <li class="leading-tight first:mb-3">{line}</li>
+          {/each}
+        {:else if gameState.state === "post_game_menu"}
+          <li>Game Over</li>
 
-        <li>You earned 1 point.</li>
-      {:else}
-        <li><b>Incorrect.</b></li>
-        <li>You earned nothing.</li>
-      {/if}
-    </ul>
+          {#if gameState.score === songs.length}
+            <li>Congrats!</li>
+          {/if}
+          {#if gameState.score === 0}
+            <li>You got nothing.</li>
+          {:else}
+            <li>
+              You got {gameState.score}
+              {gameState.score > 1 ? "points" : "point"}
+            </li>
+          {/if}
+        {:else if gameState.state === "in_game"}
+          {#each selectedSongs as song}
+            <li>
+              <button
+                type="button"
+                onclick={() => handleGuess(song.id)}
+                class="button-style">{song.title}</button
+              >
+            </li>
+          {/each}
+        {:else if correct}
+          <li><b>Correct.</b></li>
 
-    <section class="absolute inset-x-0 bottom-0">
-      {#if gameState.state === "guess_result"}
-        <button
-          type="button"
-          onclick={() => {
-            gameState.round += 1;
-            isPlaying = false;
-            gameState.state = "in_game";
-          }}
-          class="button-style rounded-b-md"
-        >
-          Next Level
-        </button>
-      {:else if gameState.state === "post_game_menu"}
-        <button
-          type="button"
-          onclick={() => {
-            gameState.state = "main_menu";
-          }}
-          class="button-style rounded-b-md">Back to Main Menu</button
-        >
-      {/if}
-    </section>
-  {/if}
-</div>
+          <li>You earned 1 point.</li>
+        {:else}
+          <li><b>Incorrect.</b></li>
+          <li>You earned nothing.</li>
+        {/if}
+      </ul>
+
+      <section class="absolute inset-x-0 bottom-0">
+        {#if gameState.state === "guess_result"}
+          <button
+            type="button"
+            onclick={() => {
+              gameState.round += 1;
+              isPlaying = false;
+              gameState.state = "in_game";
+            }}
+            class="button-style rounded-b-md"
+          >
+            Next Level
+          </button>
+        {:else if gameState.state === "post_game_menu"}
+          <button
+            type="button"
+            onclick={() => {
+              gameState.state = "main_menu";
+            }}
+            class="button-style rounded-b-md">Back to Main Menu</button
+          >
+        {:else if gameState.state === "main_menu"}
+          <p class="px-1 pb-1 flex items-center gap-1.5 text-xs">
+            Best with a Basslet
+            <button
+              type="button"
+              class="info i-mdi:information-outline size-4.5"
+              aria-label="What is a Basslet?"
+              onclick={() => (gameState.state = "basslet")}
+            ></button>
+          </p>
+        {/if}
+      </section>
+    {/if}
+  </div>
 {/snippet}
 
 {#snippet playButton()}
   {#if gameState.state === "in_game"}
-    <audio
-      id="audio-source"
-      src={currentSong.path}
-      bind:this={player}
-      loop
+    <audio id="audio-source" src={currentSong.path} bind:this={player} loop
     ></audio>
 
     <!-- svelte-ignore element_invalid_self_closing_tag -->
@@ -371,7 +415,11 @@
       onclick={() => toggleAudio(player)}
     />
   {:else if gameState.state === "instructions" && currentPage.isTest}
-    <audio src="/test-file.wav" bind:this={tester} onended={() => (isPlaying = false)}></audio>
+    <audio
+      src="/test-file.wav"
+      bind:this={tester}
+      onended={() => (isPlaying = false)}
+    ></audio>
 
     <!-- svelte-ignore element_invalid_self_closing_tag -->
     <button
@@ -386,7 +434,9 @@
 {#if canRender3d}
   <Ipod3d {screen} {playButton} />
 {:else}
-  <section class="h-104mm w-62mm flex flex-col rounded-2xl b p-sm bg-brand-ipod">
+  <section
+    class="h-104mm w-62mm flex flex-col rounded-2xl b p-sm bg-brand-ipod"
+  >
     <section
       class="aspect-5/4 rounded-md relative text-sm bg-white shadow-[0_0_4px_0_rgba(0,0,0,0.25)_inset]"
     >
@@ -410,11 +460,15 @@
     --uno: "hover:(bg-brand-hover text-white) focus-visible:(bg-brand-hover text-white outline-0) w-full text-align-left px-1";
   }
 
+  .info {
+    --uno: "hover:text-brand-hover focus-visible:(text-brand-hover outline-0)";
+  }
+
   .to-right {
     --uno: "text-right";
   }
 
-  ul:not(:has(:hover, :focus-visible)) .chosen {
+  .screen:not(:has(button:hover, button:focus-visible)) .chosen {
     --uno: "bg-brand-hover text-white";
   }
 

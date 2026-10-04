@@ -4,14 +4,23 @@ export type Page = {
 	isTest?: boolean;
 };
 
+export const basslet = [
+	"Basslet is a wristband that pulses to music.",
+	"Plug it in like headphones and rest a fingertip on it.",
+];
+
 export const instructions: Page[] = [
 	{
 		title: "How To",
 		lines: [
-			"Feel a song through the Basslet.",
-			"Pick the right title.",
+			"Guess songs by touch.",
+			"No sound, only buzz.",
 			"6 rounds.",
 		],
+	},
+	{
+		title: "Basslet",
+		lines: basslet,
 	},
 	{
 		title: "Setup",
