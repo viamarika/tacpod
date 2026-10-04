@@ -255,10 +255,12 @@
     {#if gameState.state === "in_game" || gameState.state === "guess_result"}
       <section class="p-1 absolute w-full flex justify-between text-xs">
         <p>round {gameState.round + 1}</p>
-        <p
-          class={`size-3 self-center ${isPlaying ? "i-mdi:play" : "i-mdi:pause"}`}
-          aria-label={isPlaying ? "Playing" : "Paused"}
-        ></p>
+        {#if gameState.state === "in_game"}
+          <p
+            class={`size-3 self-center ${isPlaying ? "i-mdi:play" : "i-mdi:pause"}`}
+            aria-label={isPlaying ? "Playing" : "Paused"}
+          ></p>
+        {/if}
         <p>{gameState.score} points</p>
       </section>
     {/if}
@@ -297,10 +299,14 @@
         {#if gameState.score === songs.length}
           <li>Congrats!</li>
         {/if}
-        <li>
-          You got {gameState.score}
-          {gameState.score > 1 ? "points" : "point"}
-        </li>
+        {#if gameState.score === 0}
+          <li>You got nothing.</li>
+        {:else}
+          <li>
+            You got {gameState.score}
+            {gameState.score > 1 ? "points" : "point"}
+          </li>
+        {/if}
       {:else if gameState.state === "in_game"}
         {#each selectedSongs as song}
           <li>
