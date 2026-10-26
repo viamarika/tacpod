@@ -37,42 +37,45 @@
     return songs;
   };
 
+  let nextId = 0;
+  const newId = () => String(nextId++);
+
   const songsData: Songs[] = shuffle([
     {
-      id: crypto.randomUUID(),
+      id: newId(),
       title: "Seven Nation Army",
       path: "/seven-nation-army-melody.wav",
     },
     {
-      id: crypto.randomUUID(),
+      id: newId(),
       title: "We Will Rock You",
       path: "/we-will-rock-you-beats.wav",
     },
 
     {
-      id: crypto.randomUUID(),
+      id: newId(),
       title: "Somebody That I Used to Know",
       path: "/somebody-that-i-used-to-know-melody.wav",
     },
 
     {
-      id: crypto.randomUUID(),
+      id: newId(),
       title: "Eye of the Tiger",
       path: "/eye-of-the-tiger-drums.wav",
     },
     {
-      id: crypto.randomUUID(),
+      id: newId(),
       title: "We Wish You a Merry Christmas",
       path: "/we-wish-you-a-merry-christmas-melody.wav",
     },
   ]);
 
   const dummySongs: Songs[] = [
-    { id: crypto.randomUUID(), title: "Jingle Bells", path: "" },
-    { id: crypto.randomUUID(), title: "Smooth Criminal", path: "" },
-    { id: crypto.randomUUID(), title: "Shape of You", path: "" },
-    { id: crypto.randomUUID(), title: "Back to Black", path: "" },
-    { id: crypto.randomUUID(), title: "Bohemian Rhapsody", path: "" },
+    { id: newId(), title: "Jingle Bells", path: "" },
+    { id: newId(), title: "Smooth Criminal", path: "" },
+    { id: newId(), title: "Shape of You", path: "" },
+    { id: newId(), title: "Back to Black", path: "" },
+    { id: newId(), title: "Bohemian Rhapsody", path: "" },
   ];
 
   let gameState = $state<GameState>({
