@@ -9,12 +9,12 @@
 		"check": "biome check && astro check && tsc --noEmit"
 	},
 	"dependencies": {
-		"@astrojs/mdx": "8.0.2",
-		"@astrojs/svelte": "9.0.1",
-		"@astrojs/vercel": "11.0.11",
+		"@astrojs/mdx": "8.1.0",
+		"@astrojs/svelte": "9.1.0",
+		"@astrojs/vercel": "11.0.15",
 		"@threlte/core": "8",
 		"@threlte/extras": "9",
-		"astro": "7.3.5",
+		"astro": "7.4.0",
 		"nanostores": "^1.1.0",
 		"svelte": "^5.45.2",
 		"three": "0.186"
