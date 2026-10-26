@@ -12,9 +12,10 @@
   type Props = {
     screen: Snippet;
     playButton: Snippet;
+    onready: () => void;
   };
 
-  let { screen, playButton }: Props = $props();
+  let { screen, playButton, onready }: Props = $props();
 
   const PRESSED_INK = new Color(0.19, 0.19, 0.2);
   const HOVER_SHADE = 0.4;
@@ -95,6 +96,7 @@
   $effect(() => {
     if (!model) return;
     isMeasured = true;
+    onready();
     if (!isIntroOver()) playing.start();
   });
 </script>

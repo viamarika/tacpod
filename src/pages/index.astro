@@ -15,10 +15,22 @@ const description =
 		<title>{title}</title>
 	</head>
 
-	<body class="w-dvw h-dvh flex flex-col bg-black">
+	<body class="denim w-dvw h-dvh flex flex-col">
+		<p class="fixed inset-0 -z-1 grid place-content-center text-sm text-white/60 animate-pulse motion-reduce:animate-none" aria-hidden="true">
+			loading…
+		</p>
 		<main class="size-full grid place-content-center">
 			<h1 class="sr-only">{title}</h1>
 			<Ipod client:only="svelte" />
 		</main>
 	</body>
 </html>
+
+<style>
+	.denim {
+		background-color: rgb(47 56 73);
+		background-image:
+			repeating-linear-gradient(-70deg, rgb(88 98 110 / 0.35) 0 1px, transparent 1px 4px),
+			repeating-linear-gradient(20deg, rgb(12 21 38 / 0.3) 0 1px, transparent 1px 3px);
+	}
+</style>

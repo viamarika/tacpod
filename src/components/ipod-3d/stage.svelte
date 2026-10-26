@@ -10,9 +10,10 @@
   type Props = {
     screen: Snippet;
     playButton: Snippet;
+    onready: () => void;
   };
 
-  let { screen, playButton }: Props = $props();
+  let { screen, playButton, onready }: Props = $props();
 
   const FOV = 30;
   const DESK_DISTANCE = 0.58;
@@ -80,7 +81,7 @@
 
 <T.DirectionalLight position={[0.3, 1, 0.15]} intensity={0.25} />
 
-<Model {screen} {playButton} />
+<Model {screen} {playButton} {onready} />
 
 <Table z={TABLE_Z} />
 

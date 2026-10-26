@@ -10,10 +10,17 @@
   };
 
   let { screen, playButton }: Props = $props();
+
+  let isReady = $state(false);
 </script>
 
-<div role="presentation" class="fixed inset-0 touch-none select-none" ondragstart={(event) => event.preventDefault()}>
+<div
+  role="presentation"
+  class="fixed inset-0 touch-none select-none transition-opacity duration-500 motion-reduce:transition-none"
+  style:opacity={isReady ? 1 : 0}
+  ondragstart={(event) => event.preventDefault()}
+>
   <Canvas shadows={PCFShadowMap} toneMapping={NeutralToneMapping}>
-    <Stage {screen} {playButton} />
+    <Stage {screen} {playButton} onready={() => (isReady = true)} />
   </Canvas>
 </div>
