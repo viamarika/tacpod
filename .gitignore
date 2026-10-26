@@ -5,3 +5,4 @@ bun.lock
 .DS_Store
 .vscode/
 .env
+.vercel/
